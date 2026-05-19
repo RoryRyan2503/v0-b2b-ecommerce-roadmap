@@ -1,0 +1,99 @@
+{
+  "schema_version": "1.1",
+  "type_definitions": [
+    {
+      "type": "user"
+    },
+    {
+      "type": "soldto",
+      "relations": {
+        "member": {
+          "this": {}
+        }
+      },
+      "metadata": {
+        "relations": {
+          "member": {
+            "directly_related_user_types": [{ "type": "user" }]
+          }
+        }
+      }
+    },
+    {
+      "type": "salesorg",
+      "relations": {
+        "entitled_customer": {
+          "this": {}
+        },
+        "buyer": {
+          "union": {
+            "child": [
+              { "this": {} },
+              {
+                "tupleToUserset": {
+                  "tupleset": { "relation": "entitled_customer" },
+                  "computedUserset": { "relation": "member" }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "metadata": {
+        "relations": {
+          "entitled_customer": {
+            "directly_related_user_types": [{ "type": "soldto" }]
+          },
+          "buyer": {
+            "directly_related_user_types": [{ "type": "user" }]
+          }
+        }
+      }
+    },
+    {
+      "type": "product",
+      "relations": {
+        "available_in": {
+          "this": {}
+        },
+        "can_view": {
+          "tupleToUserset": {
+            "tupleset": { "relation": "available_in" },
+            "computedUserset": { "relation": "buyer" }
+          }
+        }
+      },
+      "metadata": {
+        "relations": {
+          "available_in": {
+            "directly_related_user_types": [{ "type": "salesorg" }]
+          },
+          "can_view": {
+            "directly_related_user_types": []
+          }
+        }
+      }
+    },
+    {
+      "type": "portal",
+      "relations": {
+        "admin": {
+          "this": {}
+        },
+        "can_access": {
+          "computedUserset": { "relation": "admin" }
+        }
+      },
+      "metadata": {
+        "relations": {
+          "admin": {
+            "directly_related_user_types": [{ "type": "user" }]
+          },
+          "can_access": {
+            "directly_related_user_types": []
+          }
+        }
+      }
+    }
+  ]
+}
