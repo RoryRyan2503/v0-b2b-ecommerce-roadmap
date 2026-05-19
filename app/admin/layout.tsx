@@ -3,6 +3,7 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useSession } from "next-auth/react"
+import { usePortal } from "@/lib/store/portal-context"
 import { 
   Users01, 
   Building07, 
@@ -76,9 +77,15 @@ export default function AdminLayout({
 }) {
   const pathname = usePathname()
   const { data: session, status } = useSession()
+  const { authUser } = usePortal()
 
-  // Show loading state
-  if (status === "loading") {
+  const isLoggedIn = !!(session?.user || authUser)
+  const displayName = session?.user?.name ?? authUser?.name ?? ""
+  const displayEmail = session?.user?.email ?? authUser?.email ?? ""
+  const authMethod = session?.user ? "Ping" : authUser ? "Demo" : ""
+
+  // Show loading state only while NextAuth is resolving AND no demo user present
+  if (status === "loading" && !authUser) {
     return (
       <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
@@ -86,8 +93,8 @@ export default function AdminLayout({
     )
   }
 
-  // Show login prompt if not authenticated (middleware should redirect, but this is a fallback)
-  if (status === "unauthenticated") {
+  // Redirect prompt if truly not authenticated
+  if (!isLoggedIn) {
     return (
       <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center px-4">
         <div className="text-center max-w-md">
@@ -96,10 +103,10 @@ export default function AdminLayout({
           </div>
           <h2 className="text-xl font-semibold mb-2">Authentication Required</h2>
           <p className="text-muted-foreground mb-4">
-            You need to sign in with Okta SSO to access the Admin Portal.
+            You need to sign in to access the Admin Portal.
           </p>
           <Button asChild>
-            <Link href="/auth/login?callbackUrl=/admin">Sign in with Okta</Link>
+            <Link href="/auth/login?callbackUrl=/admin">Sign in</Link>
           </Button>
         </div>
       </div>
@@ -118,11 +125,11 @@ export default function AdminLayout({
           </div>
           
           {/* Session Info */}
-          {session?.user && (
+          {isLoggedIn && (
             <div className="mb-4 px-3 py-2 rounded-lg bg-secondary/50 border border-border">
-              <p className="text-xs font-medium text-foreground truncate">{session.user.name}</p>
-              <p className="text-[10px] text-muted-foreground truncate">{session.user.email}</p>
-              <p className="text-[10px] text-primary mt-1">Authenticated via Okta</p>
+              <p className="text-xs font-medium text-foreground truncate">{displayName}</p>
+              <p className="text-[10px] text-muted-foreground truncate">{displayEmail}</p>
+              <p className="text-[10px] text-primary mt-1">Authenticated via {authMethod}</p>
             </div>
           )}
 

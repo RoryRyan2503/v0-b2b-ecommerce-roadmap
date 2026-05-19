@@ -1,5 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server"
-import { auth } from "@/lib/auth/auth"
+import NextAuth from "next-auth"
+import { authConfig } from "@/lib/auth/auth.config"
+import { DEMO_SESSION_COOKIE } from "@/lib/auth/providers/types"
+
+// Edge-safe NextAuth instance — uses only authConfig (no Supabase / Node.js APIs)
+const { auth } = NextAuth(authConfig)
 
 // Routes that require authentication
 const protectedRoutes = [
@@ -9,6 +14,8 @@ const protectedRoutes = [
   "/cart",
   "/checkout",
   "/account",
+  "/products",
+  "/quick-add",
 ]
 
 // Routes that require admin role
@@ -17,8 +24,6 @@ const adminRoutes = ["/admin"]
 // Public routes that don't require auth
 const publicRoutes = [
   "/",
-  "/products",
-  "/quick-add",
   "/architecture",
   "/roadmap",
   "/comparison",
@@ -27,14 +32,31 @@ const publicRoutes = [
   "/api/auth",
 ]
 
-export default auth((req) => {
+export default auth((req: NextRequest & { auth?: unknown }) => {
   const { pathname } = req.nextUrl
-  const isLoggedIn = !!req.auth
+
+  // Check NextAuth session (Okta / Ping)
+  const isNextAuthLoggedIn = !!(req as { auth?: unknown }).auth
+
+  // Check demo session cookie (set by demoProvider.login())
+  const demoCookie = req.cookies.get(DEMO_SESSION_COOKIE)
+  let isDemoLoggedIn = false
+  if (demoCookie?.value) {
+    try {
+      const decoded = JSON.parse(decodeURIComponent(demoCookie.value))
+      // Cookie is valid if it has a userId and provider="demo"
+      isDemoLoggedIn = !!decoded?.userId && decoded?.provider === "demo"
+    } catch {
+      isDemoLoggedIn = false
+    }
+  }
+
+  const isLoggedIn = isNextAuthLoggedIn || isDemoLoggedIn
 
   // Check route types
   const isProtectedRoute = protectedRoutes.some(route => pathname.startsWith(route))
   const isAdminRoute = adminRoutes.some(route => pathname.startsWith(route))
-  const isPublicRoute = publicRoutes.some(route => 
+  const isPublicRoute = publicRoutes.some(route =>
     pathname === route || pathname.startsWith(`${route}/`)
   )
   const isApiRoute = pathname.startsWith("/api")

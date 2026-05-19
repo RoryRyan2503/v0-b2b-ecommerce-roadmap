@@ -6,7 +6,7 @@ import { ArrowLeft, Building2, Calendar, CheckCircle2, ClipboardCheck, Download,
 import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
 import { quotes } from "@/lib/data/quotes"
-import { customer } from "@/lib/data/customer"
+import { usePortal } from "@/lib/store/portal-context"
 import { salesOrgs } from "@/lib/data/sales-orgs"
 import { formatCurrency, formatDate } from "@/lib/format"
 import { SalesOrgBadge } from "@/components/product/sales-org-badge"
@@ -28,6 +28,7 @@ function getQuoteStatusIndex(status: string) {
 }
 
 export default function QuoteDetailPage() {
+  const { customer } = usePortal()
   const params = useParams<{ id: string }>()
   const qt = quotes.find((q) => q.id === params.id)
 

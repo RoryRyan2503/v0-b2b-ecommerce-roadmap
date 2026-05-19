@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { orders } from "@/lib/data/orders"
-import { customer } from "@/lib/data/customer"
+import { usePortal } from "@/lib/store/portal-context"
 import { salesOrgs } from "@/lib/data/sales-orgs"
 import { formatCurrency, formatDate } from "@/lib/format"
 import { SalesOrgBadge } from "@/components/product/sales-org-badge"
@@ -25,14 +25,25 @@ function buildFacets<T extends string>(values: T[]): Facet[] {
 }
 
 export default function OrdersPage() {
+  const { customer } = usePortal()
   const [query, setQuery] = useState("")
   const [statusFilter, setStatusFilter] = useState<Set<string>>(new Set())
   const [salesOrgFilter, setSalesOrgFilter] = useState<Set<string>>(new Set())
   const [soldToFilter, setSoldToFilter] = useState<Set<string>>(new Set())
 
+  // Scope to only the sold-tos this user has access to
+  const userSoldToIds = useMemo(
+    () => new Set(customer.soldTos.map((s) => s.id)),
+    [customer.soldTos]
+  )
+  const myOrders = useMemo(
+    () => orders.filter((o) => userSoldToIds.has(o.soldToId)),
+    [userSoldToIds]
+  )
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
-    return orders.filter((o) => {
+    return myOrders.filter((o) => {
       if (q) {
         const hay = [
           o.orderNumber,
@@ -54,9 +65,9 @@ export default function OrdersPage() {
     })
   }, [query, statusFilter, salesOrgFilter, soldToFilter])
 
-  const statusFacets = buildFacets(orders.map((o) => o.status))
-  const salesOrgFacets = buildFacets(orders.map((o) => o.salesOrg))
-  const soldToFacets = buildFacets(orders.map((o) => o.soldToId))
+  const statusFacets = buildFacets(myOrders.map((o) => o.status))
+  const salesOrgFacets = buildFacets(myOrders.map((o) => o.salesOrg))
+  const soldToFacets = buildFacets(myOrders.map((o) => o.soldToId))
 
   const totalValue = filtered.reduce((sum, o) => sum + o.total, 0)
   const activeFilterCount = statusFilter.size + salesOrgFilter.size + soldToFilter.size

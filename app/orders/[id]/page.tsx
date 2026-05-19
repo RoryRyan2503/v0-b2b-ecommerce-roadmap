@@ -6,7 +6,7 @@ import { ArrowLeft, Building2, Calendar, CheckCircle2, Download, FileText, Hash,
 import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
 import { orders } from "@/lib/data/orders"
-import { customer } from "@/lib/data/customer"
+import { usePortal } from "@/lib/store/portal-context"
 import { salesOrgs } from "@/lib/data/sales-orgs"
 import { formatCurrency, formatDate } from "@/lib/format"
 import { SalesOrgBadge } from "@/components/product/sales-org-badge"
@@ -27,6 +27,7 @@ function getStatusIndex(status: string) {
 }
 
 export default function OrderDetailPage() {
+  const { customer } = usePortal()
   const params = useParams<{ id: string }>()
   const order = orders.find((o) => o.id === params.id)
 

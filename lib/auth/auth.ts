@@ -12,10 +12,19 @@ export const {
   callbacks: {
     ...authConfig.callbacks,
     async signIn({ user, account, profile }) {
-      if (!user.email) return false
+      // Always allow sign-in — never block legitimate provider callbacks
+      if (!user.email) return true
+
+      // Only attempt Supabase sync if it is configured
+      const supabaseConfigured =
+        !!process.env.NEXT_PUBLIC_SUPABASE_URL && !!process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+
+      if (!supabaseConfigured) {
+        console.log(`[v0] Supabase not configured — skipping user sync for ${user.email}`)
+        return true
+      }
 
       try {
-        // Sync user with Supabase on sign in
         const supabase = await createClient()
         
         const { data: existingUser, error: fetchError } = await supabase
@@ -26,7 +35,8 @@ export const {
 
         if (fetchError && fetchError.code !== "PGRST116") {
           console.error("[v0] Error fetching user:", fetchError)
-          return false
+          // Log but don't block sign-in
+          return true
         }
 
         if (existingUser) {

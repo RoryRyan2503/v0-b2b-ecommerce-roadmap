@@ -1,6 +1,13 @@
-import type { Customer } from "@/lib/types"
+/**
+ * Re-exports default customer from the multi-customer catalogue.
+ * All existing imports of `customer` continue to work unchanged.
+ * For dynamic per-user lookup, use lib/data/customers.ts instead.
+ */
+export { customer, getCustomerForDemoUser, customersByDemoUserId } from "./customers"
 
-export const customer: Customer = {
+// ── Unused below — kept for git history only ──────────────────────────────
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+const _legacy = {
   id: "CUST-1",
   name: "Priya Shah",
   email: "priya.shah@acme-industries.com",

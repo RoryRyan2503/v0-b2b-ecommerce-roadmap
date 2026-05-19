@@ -19,7 +19,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { customer } from "@/lib/data/customer"
 import { usePortal } from "@/lib/store/portal-context"
 import { SalesOrgBadge } from "@/components/product/sales-org-badge"
 import { salesOrgs } from "@/lib/data/sales-orgs"
@@ -27,7 +26,7 @@ import { toast } from "sonner"
 
 export default function PortalPage() {
   const router = useRouter()
-  const { setActiveSoldToId, activeSoldTo } = usePortal()
+  const { customer, setActiveSoldToId, activeSoldTo } = usePortal()
   const [soldTo, setSoldTo] = useState<string>(activeSoldTo.id)
 
   const selected = customer.soldTos.find((s) => s.id === soldTo) ?? customer.soldTos[0]

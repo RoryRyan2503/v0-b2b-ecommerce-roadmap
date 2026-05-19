@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { quotes } from "@/lib/data/quotes"
-import { customer } from "@/lib/data/customer"
+import { usePortal } from "@/lib/store/portal-context"
 import { salesOrgs } from "@/lib/data/sales-orgs"
 import { formatCurrency, formatDate } from "@/lib/format"
 import { SalesOrgBadge } from "@/components/product/sales-org-badge"
@@ -25,15 +25,26 @@ function buildFacets<T extends string>(values: T[]): Facet[] {
 }
 
 export default function QuotesPage() {
+  const { customer } = usePortal()
   const [query, setQuery] = useState("")
   const [statusFilter, setStatusFilter] = useState<Set<string>>(new Set())
   const [salesOrgFilter, setSalesOrgFilter] = useState<Set<string>>(new Set())
   const [soldToFilter, setSoldToFilter] = useState<Set<string>>(new Set())
   const [approverFilter, setApproverFilter] = useState<Set<string>>(new Set())
 
+  // Scope to only the sold-tos this user has access to
+  const userSoldToIds = useMemo(
+    () => new Set(customer.soldTos.map((s) => s.id)),
+    [customer.soldTos]
+  )
+  const myQuotes = useMemo(
+    () => quotes.filter((qt) => userSoldToIds.has(qt.soldToId)),
+    [userSoldToIds]
+  )
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
-    return quotes.filter((qt) => {
+    return myQuotes.filter((qt) => {
       if (q) {
         const hay = [
           qt.quoteNumber,
@@ -56,10 +67,10 @@ export default function QuotesPage() {
     })
   }, [query, statusFilter, salesOrgFilter, soldToFilter, approverFilter])
 
-  const statusFacets = buildFacets(quotes.map((q) => q.status))
-  const salesOrgFacets = buildFacets(quotes.map((q) => q.salesOrg))
-  const soldToFacets = buildFacets(quotes.map((q) => q.soldToId))
-  const approverFacets = buildFacets(quotes.map((q) => q.approver))
+  const statusFacets = buildFacets(myQuotes.map((q) => q.status))
+  const salesOrgFacets = buildFacets(myQuotes.map((q) => q.salesOrg))
+  const soldToFacets = buildFacets(myQuotes.map((q) => q.soldToId))
+  const approverFacets = buildFacets(myQuotes.map((q) => q.approver))
 
   const totalValue = filtered.reduce((sum, q) => sum + q.total, 0)
   const activeFilterCount =

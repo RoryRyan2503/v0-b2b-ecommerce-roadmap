@@ -20,14 +20,14 @@ const jetbrainsMono = JetBrains_Mono({
 })
 
 export const metadata: Metadata = {
-  title: "Unified Commerce - B2B MACH Storefront Demo",
+  title: "Honeywell Unified Commerce",
   description:
-    "End-to-end unified B2B commerce demo: cross-business cart, split orders, quote-to-cash, MACH architecture and phased adoption roadmap.",
+    "Honeywell Unified Commerce — B2B digital commerce platform: cross-business cart, split orders, quote-to-cash, MACH architecture and phased adoption roadmap.",
   generator: "v0.app",
 }
 
 export const viewport: Viewport = {
-  themeColor: "#5b3be3",
+  themeColor: "#c41230",
   width: "device-width",
   initialScale: 1,
 }
