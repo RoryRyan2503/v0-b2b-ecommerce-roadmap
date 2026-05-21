@@ -25,21 +25,21 @@ function buildFacets<T extends string>(values: T[]): Facet[] {
 }
 
 export default function QuotesPage() {
-  const { customer } = usePortal()
+  const { customer, isAdmin } = usePortal()
   const [query, setQuery] = useState("")
   const [statusFilter, setStatusFilter] = useState<Set<string>>(new Set())
   const [salesOrgFilter, setSalesOrgFilter] = useState<Set<string>>(new Set())
   const [soldToFilter, setSoldToFilter] = useState<Set<string>>(new Set())
   const [approverFilter, setApproverFilter] = useState<Set<string>>(new Set())
 
-  // Scope to only the sold-tos this user has access to
+  // Admin sees ALL quotes; others scoped to their own sold-tos
   const userSoldToIds = useMemo(
     () => new Set(customer.soldTos.map((s) => s.id)),
     [customer.soldTos]
   )
   const myQuotes = useMemo(
-    () => quotes.filter((qt) => userSoldToIds.has(qt.soldToId)),
-    [userSoldToIds]
+    () => isAdmin ? quotes : quotes.filter((qt) => userSoldToIds.has(qt.soldToId)),
+    [isAdmin, userSoldToIds]
   )
 
   const filtered = useMemo(() => {

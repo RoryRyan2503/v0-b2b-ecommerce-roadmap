@@ -283,6 +283,61 @@ function OktaTab({ callbackUrl }: { callbackUrl: string }) {
   )
 }
 
+// ─── AUTH0 TAB ───────────────────────────────────────────────────────────────
+
+function Auth0Tab({ callbackUrl }: { callbackUrl: string }) {
+  const [isLoading, setIsLoading] = useState(false)
+
+  const handleAuth0Login = () => {
+    setIsLoading(true)
+    nextAuthSignIn("auth0", { callbackUrl: callbackUrl || "/" })
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex gap-2 rounded-lg border p-3 bg-green-50 border-green-200">
+        <CheckCircle2 className="size-4 text-green-600 shrink-0 mt-0.5" />
+        <p className="text-xs text-green-800">
+          Auth0 is enabled. Use this to authenticate and load Auth0 roles/permissions for RBAC.
+        </p>
+      </div>
+
+      <div className="rounded-lg border border-border bg-secondary/30 p-4 space-y-3">
+        <div className="flex items-center gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-black/10">
+            <svg viewBox="0 0 24 24" className="size-5" fill="currentColor">
+              <path d="M12 2 2.8 8.6l3.5 10.8h11.4l3.5-10.8L12 2zm0 2.4 6.7 4.8-2.6 8.1H7.9L5.3 9.2 12 4.4z" />
+            </svg>
+          </div>
+          <div>
+            <p className="text-sm font-semibold">Auth0</p>
+            <p className="text-xs text-muted-foreground">OIDC / OAuth 2.0 · Redirect flow</p>
+          </div>
+        </div>
+        <Separator />
+        <div className="grid grid-cols-2 gap-2 text-xs">
+          <div><span className="text-muted-foreground">Protocol:</span><span className="ml-1 font-medium">OIDC</span></div>
+          <div><span className="text-muted-foreground">Flow:</span><span className="ml-1 font-medium">Authorization Code</span></div>
+          <div><span className="text-muted-foreground">Session:</span><span className="ml-1 font-medium">JWT · 8h</span></div>
+          <div><span className="text-muted-foreground">Provider:</span><span className="ml-1 font-medium">NextAuth v5</span></div>
+        </div>
+      </div>
+
+      <Button
+        className="w-full gap-2 h-11"
+        onClick={handleAuth0Login}
+        disabled={isLoading}
+      >
+        {isLoading ? (
+          <><div className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" /> Redirecting to Auth0...</>
+        ) : (
+          <>Continue with Auth0</>
+        )}
+      </Button>
+    </div>
+  )
+}
+
 // ─── PING TAB ────────────────────────────────────────────────────────────────
 
 function PingTab({ callbackUrl }: { callbackUrl: string }) {
@@ -431,10 +486,13 @@ function LoginForm() {
       {/* Provider tabs */}
       <Card className="shadow-sm">
         <CardContent className="pt-6">
-          <Tabs defaultValue="ping">
-            <TabsList className="w-full grid grid-cols-3 mb-6">
+          <Tabs defaultValue="auth0">
+            <TabsList className="w-full grid grid-cols-4 mb-6">
               <TabsTrigger value="demo" className="gap-1.5 text-xs">
                 <Zap className="size-3.5" /> Demo
+              </TabsTrigger>
+              <TabsTrigger value="auth0" className="gap-1.5 text-xs">
+                <Lock className="size-3.5" /> Auth0
               </TabsTrigger>
               <TabsTrigger value="okta" className="gap-1.5 text-xs">
                 <Building2 className="size-3.5" /> Okta
@@ -446,6 +504,10 @@ function LoginForm() {
 
             <TabsContent value="demo">
               <DemoTab callbackUrl={callbackUrl} />
+            </TabsContent>
+
+            <TabsContent value="auth0">
+              <Auth0Tab callbackUrl={callbackUrl} />
             </TabsContent>
 
             <TabsContent value="okta">

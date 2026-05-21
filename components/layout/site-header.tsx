@@ -33,7 +33,7 @@ import type { NavItem } from "@/components/layout/header-navigation"
 /* ──────────────────────── SiteHeader ────────────────────────── */
 
 export function SiteHeader() {
-  const { customer, authUser, activeSoldTo, setActiveSoldToId, currency, defaultSalesOrg } = usePortal()
+  const { customer, authUser, activeSoldTo, setActiveSoldToId, currency, defaultSalesOrg, isViewer } = usePortal()
   const { totalItems } = useCart()
   const { data: session } = useSession()
   const router = useRouter()
@@ -64,15 +64,15 @@ export function SiteHeader() {
   // ── Nav items — only shown when logged in ──
   const navItems: NavItem[] = isLoggedIn ? [
     { href: "/products",    label: "Products" },
-    { href: "/quick-add",  label: "Quick Add" },
-    {
+    ...(!isViewer ? [{ href: "/quick-add",  label: "Quick Add" }] : []),
+    ...(!isViewer ? [{
       href: "/orders",
       label: "Orders & Quotes",
       items: [
         { href: "/orders", label: "Orders" },
         { href: "/quotes", label: "Quotes" },
       ],
-    },
+    }] : []),
     { href: "/architecture", label: "Architecture" },
     { href: "/roadmap",      label: "Roadmap" },
     ...(isAdmin ? [{ href: "/admin", label: "Admin" }] : []),
@@ -111,13 +111,13 @@ export function SiteHeader() {
   /* ── Trailing slot ── */
   const trailing = (
     <>
-      {/* Sold-to switcher — only when logged in */}
-      {isLoggedIn && (
+      {/* Sold-to switcher — only when logged in, visible at lg+ */}
+      {isLoggedIn && customer.soldTos.length > 0 && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button className="hidden items-center gap-2 rounded-lg border border-border bg-background px-3 py-2 text-xs transition-colors hover:bg-secondary xl:flex">
+            <button className="hidden items-center gap-2 rounded-lg border border-border bg-background px-3 py-2 text-xs transition-colors hover:bg-secondary lg:flex">
               <Building07 className="size-4 shrink-0 text-muted-foreground" />
-              <span className="max-w-[130px] truncate text-foreground">{activeSoldTo.name}</span>
+              <span className="max-w-[110px] truncate text-foreground">{activeSoldTo.name}</span>
               <Badge variant="secondary" className="font-mono text-[9px]">
                 {activeSoldTo.id}
               </Badge>
@@ -159,8 +159,8 @@ export function SiteHeader() {
         </div>
       )}
 
-      {/* Cart — only when logged in */}
-      {isLoggedIn && (
+      {/* Cart — only when logged in and not a viewer */}
+      {isLoggedIn && !isViewer && (
         <NavIconButton icon={ShoppingCart01} label="Cart" href="/cart">
           {totalItems > 0 && (
             <span className="absolute -right-1 -top-1 flex size-4 items-center justify-center rounded-full bg-primary text-[9px] font-bold text-primary-foreground">
@@ -205,6 +205,32 @@ export function SiteHeader() {
               </div>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
+            {/* Sold-to switcher inside account menu — visible on all screen sizes */}
+            {customer.soldTos.length > 1 && (
+              <>
+                <DropdownMenuLabel className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                  Switch Sold-to
+                </DropdownMenuLabel>
+                {customer.soldTos.map((s) => (
+                  <DropdownMenuItem
+                    key={s.id}
+                    onClick={() => setActiveSoldToId(s.id)}
+                    className="flex cursor-pointer flex-col items-start gap-1 py-1.5"
+                  >
+                    <div className="flex w-full items-center justify-between gap-2">
+                      <span className={`text-xs font-medium ${s.id === activeSoldTo.id ? "text-primary" : ""}`}>{s.name}</span>
+                      <span className="font-mono text-[9px] text-muted-foreground">{s.id}</span>
+                    </div>
+                    <div className="flex flex-wrap gap-1">
+                      {s.salesOrgs.map((so) => (
+                        <SalesOrgBadge key={so} code={so} />
+                      ))}
+                    </div>
+                  </DropdownMenuItem>
+                ))}
+                <DropdownMenuSeparator />
+              </>
+            )}
             <DropdownMenuItem asChild>
               <Link href="/portal" className="flex items-center gap-2 text-sm">
                 <User01 className="size-4 text-muted-foreground" /> Portal Demo

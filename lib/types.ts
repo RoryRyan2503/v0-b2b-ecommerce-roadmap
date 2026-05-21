@@ -47,7 +47,7 @@ export type Customer = {
   name: string
   email: string
   company: string
-  persona: "Buyer" | "Approver" | "Admin"
+  persona: "Buyer" | "Approver" | "Admin" | "Viewer"
   soldTos: SoldTo[]
 }
 

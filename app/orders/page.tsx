@@ -25,20 +25,34 @@ function buildFacets<T extends string>(values: T[]): Facet[] {
 }
 
 export default function OrdersPage() {
-  const { customer } = usePortal()
+  const { customer, canViewOrders, isAdmin } = usePortal()
+
+  if (!canViewOrders) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4 text-center px-4">
+        <div className="flex size-16 items-center justify-center rounded-full bg-destructive/10">
+          <FileText className="size-8 text-destructive" />
+        </div>
+        <h2 className="text-xl font-semibold">Access Restricted</h2>
+        <p className="text-sm text-muted-foreground max-w-sm">
+          Your account has view-only access. You can browse the product catalog but cannot view orders or quotes.
+        </p>
+      </div>
+    )
+  }
   const [query, setQuery] = useState("")
   const [statusFilter, setStatusFilter] = useState<Set<string>>(new Set())
   const [salesOrgFilter, setSalesOrgFilter] = useState<Set<string>>(new Set())
   const [soldToFilter, setSoldToFilter] = useState<Set<string>>(new Set())
 
-  // Scope to only the sold-tos this user has access to
+  // Admin sees ALL orders; others scoped to their own sold-tos
   const userSoldToIds = useMemo(
     () => new Set(customer.soldTos.map((s) => s.id)),
     [customer.soldTos]
   )
   const myOrders = useMemo(
-    () => orders.filter((o) => userSoldToIds.has(o.soldToId)),
-    [userSoldToIds]
+    () => isAdmin ? orders : orders.filter((o) => userSoldToIds.has(o.soldToId)),
+    [isAdmin, userSoldToIds]
   )
 
   const filtered = useMemo(() => {

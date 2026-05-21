@@ -210,7 +210,7 @@ export const victorViewerCustomer: Customer = {
   name: "Victor Viewer",
   email: "victor.viewer@honeywell-demo.com",
   company: "Honeywell",
-  persona: "Buyer",
+  persona: "Viewer",
   soldTos: [
     {
       id: "ST-1006",
@@ -259,22 +259,46 @@ export const customersByDemoUserId: Record<string, Customer> = {
 
 // ── Lookup by Ping customerId (p1-customerId attribute) ───────────────────
 export const customersByCustomerId: Record<string, Customer> = {
+  // Short format (Ping)
   "CUST-1": priyaShahCustomer,
   "CUST-2": miguelPatelCustomer,
   "CUST-3": alexAdminCustomer,
   "CUST-4": samSalesCustomer,
   "CUST-5": victorViewerCustomer,
   "CUST-6": patriciaPartnerCustomer,
+  // Padded format (Auth0 user_metadata)
+  "CUST-001": priyaShahCustomer,
+  "CUST-002": miguelPatelCustomer,
+  "CUST-003": alexAdminCustomer,
+  "CUST-004": samSalesCustomer,
+  "CUST-005": victorViewerCustomer,
+  "CUST-006": patriciaPartnerCustomer,
 }
 
-// ── Lookup by Ping/Okta email ─────────────────────────────────────────────
+// ── Lookup by Ping/Okta/Auth0 email ──────────────────────────────────────
 export const customersByEmail: Record<string, Customer> = {
+  // Demo / Ping emails
   "priya.shah@acme-demo.com":           priyaShahCustomer,
   "miguel.patel@bluerock-demo.com":     miguelPatelCustomer,
   "alex.admin@honeywell-demo.com":      alexAdminCustomer,
   "sam.sales@ia-demo.com":              samSalesCustomer,
   "victor.viewer@pt-demo.com":          victorViewerCustomer,
   "patricia.partner@partner-demo.com":  patriciaPartnerCustomer,
+  // Auth0 emails (matched against customer.email field)
+  "priya.shah@acme-industries.com":     priyaShahCustomer,
+  "priya.shah@acme.com":                priyaShahCustomer,
+  "sravya.shah@google.com":             priyaShahCustomer,
+  "miguel.patel1@example.com":          miguelPatelCustomer,
+  "sam.sales@honeywell-demo.com":       samSalesCustomer,
+  "victor.viewer@honeywell-demo.com":   victorViewerCustomer,
+  "patricia.partner@external-corp.com": patriciaPartnerCustomer,
+  // Okta emails — add the exact emails you used when creating Okta users
+  "priya.shah@acme-okta.com":           priyaShahCustomer,
+  "miguel.patel@bluerock-okta.com":     miguelPatelCustomer,
+  "alex.admin@honeywell-okta.com":      alexAdminCustomer,
+  "victor.viewer@honeywell-okta.com":   victorViewerCustomer,
+  "sam.sales@honeywell-okta.com":       samSalesCustomer,
+  "patricia.partner@external-okta.com": patriciaPartnerCustomer,
 }
 
 /** Default customer (Priya Shah) used when no session exists */
