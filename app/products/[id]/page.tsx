@@ -39,7 +39,7 @@ export default function ProductDetailPage({
   const product = products.find((p) => p.id === id)
   if (!product) notFound()
 
-  const { availableSalesOrgs, defaultSalesOrg } = usePortal()
+  const { availableSalesOrgs, defaultSalesOrg, canAddToCart } = usePortal()
   const { addLine } = useCart()
 
   const buyableOptions = useMemo(
@@ -59,6 +59,10 @@ export default function ProductDetailPage({
   const canBuy = availableSalesOrgs.includes(selected.salesOrg)
 
   function handleAdd() {
+    if (!canAddToCart) {
+      toast.error("View-only access — you cannot add items to cart.")
+      return
+    }
     if (!canBuy) {
       toast.error("Not entitled to this sales org for the active sold-to.")
       return

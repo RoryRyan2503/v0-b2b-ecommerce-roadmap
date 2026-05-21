@@ -1,8 +1,10 @@
 import type { NextAuthConfig } from "next-auth"
 import Okta from "next-auth/providers/okta"
+import Auth0 from "next-auth/providers/auth0"
 
 // Debug: Log provider configuration at startup
 console.log("[v0] Auth Providers:", {
+  auth0: process.env.AUTH0_CLIENT_ID ? "configured" : "not configured",
   okta: process.env.OKTA_CLIENT_ID ? "configured" : "not configured",
   ping: process.env.PING_CLIENT_ID ? "configured" : "not configured",
 })
@@ -10,6 +12,14 @@ console.log("[v0] Auth Providers:", {
 export const authConfig: NextAuthConfig = {
   debug: process.env.NODE_ENV === "development",
   providers: [
+    ...(process.env.AUTH0_CLIENT_ID ? [
+      Auth0({
+        clientId: process.env.AUTH0_CLIENT_ID,
+        clientSecret: process.env.AUTH0_CLIENT_SECRET ?? "",
+        issuer: process.env.AUTH0_ISSUER_BASE_URL ?? "",
+        allowDangerousEmailAccountLinking: true,
+      }),
+    ] : []),
     ...(process.env.OKTA_CLIENT_ID ? [
       Okta({
         clientId: process.env.OKTA_CLIENT_ID,
@@ -79,10 +89,48 @@ export const authConfig: NextAuthConfig = {
       if (account && user) {
         token.accessToken = account.access_token
         token.idToken = account.id_token
-        token.provider = account.provider  // "okta" | "ping"
+        token.provider = account.provider  // "auth0" | "okta" | "ping"
         token.sub = profile?.sub ?? undefined
         token.email = user.email
         token.name = user.name
+
+        // ── Auth0: extract roles, permissions, and user metadata from id_token ──
+        if (account.provider === "auth0" && profile) {
+          const p = profile as Record<string, unknown>
+          // Support both namespaces in case custom action uses either
+          token.auth0Roles = (
+            (p["https://honeywell/roles"] as string[]) ??
+            (p["https://ecommerce-api/roles"] as string[]) ??
+            (p.roles as string[]) ?? []
+          )
+          token.auth0Permissions = (
+            (p["https://honeywell/permissions"] as string[]) ??
+            (p["https://ecommerce-api/permissions"] as string[]) ??
+            (p.permissions as string[]) ?? []
+          )
+          token.auth0Id = p.sub
+          // User metadata injected by Auth0 custom action
+          token.auth0CustomerId = (
+            (p["https://honeywell/customerId"] as string) ??
+            (p["https://ecommerce-api/customerId"] as string) ?? ""
+          )
+          token.auth0SalesOrgs = (
+            (p["https://honeywell/salesOrgs"] as string[]) ??
+            (p["https://ecommerce-api/salesOrgs"] as string[]) ?? []
+          )
+          token.auth0SoldTos = (
+            (p["https://honeywell/soldTos"] as string[]) ??
+            (p["https://ecommerce-api/soldTos"] as string[]) ?? []
+          )
+          token.auth0Persona = (
+            (p["https://honeywell/persona"] as string) ??
+            (p["https://ecommerce-api/persona"] as string) ?? ""
+          )
+          token.auth0Company = (
+            (p["https://honeywell/company"] as string) ??
+            (p["https://ecommerce-api/company"] as string) ?? ""
+          )
+        }
 
         // ── Ping Identity: forward custom p1- attributes into the JWT ────────
         if (account.provider === "ping" && profile) {
@@ -97,11 +145,22 @@ export const authConfig: NextAuthConfig = {
           token.pingOrg        = (p["p1-organization"] as string)   ?? ""
         }
 
-        // ── Okta: forward group-based roles ──────────────────────────────────
+        // ── Okta: forward groups and custom profile attributes ─────────────────
         if (account.provider === "okta" && profile) {
           const p = profile as Record<string, unknown>
           token.oktaId = p.sub
+          // Groups claim (b2b-admin, b2b-buyer, b2b-viewer, etc.)
           token.oktaGroups = (p.groups as string[]) ?? []
+          // Normalise group names to plain role names (strip "b2b-" prefix)
+          token.oktaRoles = ((p.groups as string[]) ?? []).map((g: string) =>
+            g.startsWith("b2b-") ? g.slice(4) : g
+          )
+          // Custom profile attributes injected via Okta Claims
+          token.oktaCustomerId = (p.customerId as string) ?? ""
+          token.oktaSalesOrgs  = (p.salesOrgs  as string[]) ?? []
+          token.oktaSoldTos    = (p.soldTos    as string[]) ?? []
+          token.oktaPersona    = (p.persona    as string)   ?? ""
+          token.oktaCompany    = (p.company    as string)   ?? ""
         }
       }
       return token
@@ -112,15 +171,19 @@ export const authConfig: NextAuthConfig = {
         // @ts-expect-error - extending session type
         session.user.provider    = token.provider
         // @ts-expect-error
-        session.user.roles       = token.pingRoles ?? token.oktaGroups ?? []
+        session.user.roles       = token.auth0Roles ?? token.pingRoles ?? token.oktaRoles ?? token.oktaGroups ?? []
         // @ts-expect-error
-        session.user.salesOrgs   = token.pingSalesOrgs ?? []
+        session.user.permissions = token.auth0Permissions ?? []
         // @ts-expect-error
-        session.user.soldTos     = token.pingSoldTos ?? []
+        session.user.salesOrgs   = token.auth0SalesOrgs ?? token.pingSalesOrgs ?? token.oktaSalesOrgs ?? []
         // @ts-expect-error
-        session.user.persona     = token.pingPersona ?? ""
+        session.user.soldTos     = token.auth0SoldTos ?? token.pingSoldTos ?? token.oktaSoldTos ?? []
         // @ts-expect-error
-        session.user.customerId  = token.pingCustomerId ?? ""
+        session.user.persona     = token.auth0Persona ?? token.pingPersona ?? token.oktaPersona ?? ""
+        // @ts-expect-error
+        session.user.customerId  = token.auth0CustomerId ?? token.pingCustomerId ?? token.oktaCustomerId ?? ""
+        // @ts-expect-error
+        session.user.company     = token.auth0Company ?? token.oktaCompany ?? ""
         // @ts-expect-error
         session.accessToken      = token.accessToken
       }

@@ -37,7 +37,21 @@ function downloadCsv(filename: string, rows: string[][]) {
 
 export default function CartPage() {
   const { groups, totalItems, totalValue, clearAll } = useCart()
-  const { activeSoldTo, currency } = usePortal()
+  const { activeSoldTo, currency, canAddToCart } = usePortal()
+
+  if (!canAddToCart) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4 text-center px-4">
+        <div className="flex size-16 items-center justify-center rounded-full bg-destructive/10">
+          <ShoppingBag className="size-8 text-destructive" />
+        </div>
+        <h2 className="text-xl font-semibold">Access Restricted</h2>
+        <p className="text-sm text-muted-foreground max-w-sm">
+          Your account has view-only access. You can browse the product catalog but cannot add items to cart or place orders.
+        </p>
+      </div>
+    )
+  }
 
   function exportCart() {
     const rows = [["Sales Org", "SKU", "Name", "Qty", "Unit Price", "Line Total", "PO", "Notes"]]

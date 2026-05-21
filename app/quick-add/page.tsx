@@ -30,8 +30,22 @@ type Pending = {
 export default function QuickAddPage() {
   const [q, setQ] = useState("")
   const [pending, setPending] = useState<Pending[]>([])
-  const { availableSalesOrgs } = usePortal()
+  const { availableSalesOrgs, canAddToCart } = usePortal()
   const { bulkAdd } = useCart()
+
+  if (!canAddToCart) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4 text-center px-4">
+        <div className="flex size-16 items-center justify-center rounded-full bg-destructive/10">
+          <Zap className="size-8 text-destructive" />
+        </div>
+        <h2 className="text-xl font-semibold">Access Restricted</h2>
+        <p className="text-sm text-muted-foreground max-w-sm">
+          Your account has view-only access. Quick Add requires ordering permissions.
+        </p>
+      </div>
+    )
+  }
 
   const matches = useMemo(() => {
     if (!q.trim()) return [] as Product[]
